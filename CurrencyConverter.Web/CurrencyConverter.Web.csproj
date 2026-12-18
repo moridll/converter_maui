@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CurrencyConverter.Core\CurrencyConverter.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Чтобы WebApplicationFactory<Program> в тестах видел internal Program -->
+    <InternalsVisibleTo Include="CurrencyConverter.Tests" />
+  </ItemGroup>
+
+</Project>

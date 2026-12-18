@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="CurrencyConverter.Core/CurrencyConverter.Core.csproj" />
+  <Project Path="CurrencyConverter.Web/CurrencyConverter.Web.csproj" />
+  <Project Path="CurrencyConverter.Tests/CurrencyConverter.Tests.csproj" />
+</Solution>

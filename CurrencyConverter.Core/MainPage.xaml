@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CurrencyConverter.Core.MainPage"
+             Title="Конвертер валют">
+
+    <ScrollView>
+        <VerticalStackLayout
+            Padding="20,30"
+            Spacing="14">
+
+            <Label
+                Text="Конвертер валют ЦБ РФ"
+                FontSize="Title"
+                HorizontalOptions="Center" />
+
+            <!-- Дата -->
+            <Label Text="Дата курсов:" />
+            <DatePicker
+                Date="{Binding SelectedDate}"
+                Format="dd.MM.yyyy" />
+
+            <Label
+                Text="{Binding FoundDateHint}"
+                FontAttributes="Italic"
+                IsVisible="{Binding HasFoundDateHint}" />
+
+            <ActivityIndicator
+                IsRunning="{Binding IsLoading}"
+                IsVisible="{Binding IsLoading}"
+                HorizontalOptions="Center" />
+
+            <Label
+                Text="{Binding ErrorText}"
+                TextColor="Red"
+                IsVisible="{Binding HasError}" />
+
+            <!-- Валюты -->
+            <Label Text="Валюта:" />
+            <Picker
+                ItemsSource="{Binding Currencies}"
+                SelectedItem="{Binding FromCurrency, Mode=TwoWay}" />
+
+            <Button
+                Text="⇄"
+                Command="{Binding SwapCommand}"
+                HorizontalOptions="Center"
+                HeightRequest="40"
+                WidthRequest="80" />
+
+            <Picker
+                ItemsSource="{Binding Currencies}"
+                SelectedItem="{Binding ToCurrency, Mode=TwoWay}" />
+
+            <!-- Суммы -->
+            <Label Text="Сумма:" />
+            <Entry
+                Text="{Binding AmountFromText, Mode=TwoWay}"
+                Keyboard="Numeric"
+                Placeholder="Сумма в исходной валюте" />
+            <Entry
+                Text="{Binding AmountToText, Mode=TwoWay}"
+                Keyboard="Numeric"
+                Placeholder="Сумма в целевой валюте" />
+
+            <Label
+                Text="{Binding RateText}"
+                FontAttributes="Bold"
+                HorizontalOptions="Center" />
+
+            <Button
+                Text="Обновить курсы"
+                Command="{Binding LoadCommand}"
+                HorizontalOptions="Fill" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

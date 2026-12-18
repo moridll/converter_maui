@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    name: Сборка и тесты
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Install MAUI workload
+        run: dotnet workload install maui
+
+      - name: Restore
+        run: dotnet restore maui_converter.slnx
+
+      - name: Run tests (Core + Web)
+        run: dotnet test CurrencyConverter.Tests/CurrencyConverter.Tests.csproj --no-restore --configuration Release
+
+      # Без --no-restore: Windows-таргет MAUI требует runtime-pack win-x64,
+      # который не восстанавливается при restore без RID (сделанном выше для всего slnx).
+      - name: Build MAUI app (Windows)
+        run: dotnet build CurrencyConverter.Core/CurrencyConverter.Core.csproj --configuration Release -f net11.0-windows10.0.19041.0
