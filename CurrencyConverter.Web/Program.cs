@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using CurrencyConverter.Core.Models;
 using CurrencyConverter.Web;
 
@@ -11,39 +12,47 @@ if (string.IsNullOrWhiteSpace(options.CacheDirectory))
     options.CacheDirectory = "data";
 
 builder.Services.AddSingleton(options);
-builder.Services.AddSingleton(_ => new HttpClient
+builder.Services.AddSingleton(_ =>
 {
-    BaseAddress = new Uri(options.UpstreamUrl),
-    Timeout = TimeSpan.FromSeconds(30)
+    var handler = new SocketsHttpHandler();
+
+    // Системный прокси (WinINET) не должен перехватывать запросы к loopback
+    // (тесты, локальное зеркало): для них — прямое соединение.
+    var proxy = new WebProxy();
+    proxy.BypassList = ["127.0.0.1", "localhost", "::1"];
+    handler.Proxy = proxy;
+
+    return new HttpClient(handler)
+    {
+        BaseAddress = new Uri(options.UpstreamUrl),
+        Timeout = TimeSpan.FromSeconds(30)
+    };
 });
 builder.Services.AddSingleton<UpstreamClient>();
 
 var store = new JsonFileRatesStore(options.CacheDirectory);
 builder.Services.AddSingleton(store);
-builder.Services.AddSingleton<RatesCacheRefresher>();
+builder.Services.AddSingleton<RatesProvider>();
 
 var app = builder.Build();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
-app.MapGet("/api/rates", async (HttpContext context, RatesCacheRefresher refresher, JsonFileRatesStore ratesStore, CancellationToken ct) =>
+app.MapGet("/api/rates", async (HttpContext context, RatesProvider provider, CancellationToken ct) =>
 {
     var dateParam = context.Request.Query["date"].ToString();
     if (!TryParseDate(dateParam, out var requested))
         return Results.BadRequest(new { error = "Ожидался параметр date в формате YYYY-MM-DD." });
 
-    await refresher.RefreshIfStaleAsync(ct);
-
-    var actual = ratesStore.FindNearestAvailableDate(requested);
-    if (actual is null)
+    var result = await provider.GetRatesAsync(requested, ct);
+    if (result is null)
         return Results.NotFound(new
         {
             requestedDate = requested.ToString("yyyy-MM-dd"),
             error = "Курсы на эту дату и более ранние не найдены."
         });
 
-    var currencies = ratesStore.Load(actual.Value) ?? new List<CurrencyInfo>();
-    return Results.Ok(new RatesResponse(requested, actual.Value, requested == actual.Value, currencies));
+    return Results.Ok(new RatesResponse(result.RequestedDate, result.ActualDate, result.IsExact, result.Currencies));
 });
 
 app.Run();
